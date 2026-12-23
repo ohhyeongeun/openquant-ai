@@ -81,25 +81,42 @@ for name in ("equal_weight", "risk_parity", "hrp", "ai_alpha_mvo", "regime_adapt
 
 ---
 
+## Ready-to-Run Quant Programs (`programs/`)
+
+In addition to the Python library, OpenQuant AI ships with **ready-to-run standalone quant programs** backed by the bundled [`data/sample_etf_prices.csv`](data/sample_etf_prices.csv) dataset (or live tickers via Yahoo Finance / your own CSV):
+
+| Program | What It Does | Quick Run |
+| :--- | :--- | :--- |
+| **1. AI Factor Screener** | Ranks assets by Momentum, Low-Volatility, RSI, and causal AI Ridge Alpha (`STRONG BUY`..`AVOID`) | `python programs/01_market_screener.py` (or `--tickers SPY,QQQ,TLT,GLD,005930.KS`) |
+| **2. Rebalance & TCA Planner** | Computes optimal weights (Risk Parity / HRP / MVO / MinVar), exact BUY/SELL share orders, Almgren-Chriss TCA impact, and VWAP slicing | `python programs/02_rebalance_planner.py --capital 100000 --method risk_parity` |
+| **3. Interactive HTML Tearsheet** | Generates a self-contained HTML dashboard with SVG equity & drawdown charts, HMM regimes, VaR/CVaR, DSR, and stress tests | `python programs/03_html_tearsheet.py --strategy hrp --out tearsheet.html` |
+| **4. Regime & Drift Watchdog** | Monitors HMM market regimes, CUSUM structural breaks, and PSI/KS concept drift with retrain alerts & risk scaling | `python programs/04_regime_drift_watchdog.py --recent-days 90` |
+| **5. OpenQuant AI Web Studio** | Local FastAPI web app with interactive backtester, CSV paste input, portfolio optimizer, stress tester, and EN/KO sentiment | `openquant serve` → `http://127.0.0.1:8000` |
+
+---
+
 ## CLI Usage
 
 ```bash
+# Download live daily adjusted prices from Yahoo Finance into a wide CSV (zero extra deps!)
+openquant fetch SPY,QQQ,IWM,TLT,GLD,VNQ --period 2y --out my_prices.csv
+
 # Run multi-strategy benchmark + HMM market regime summary + save Markdown tearsheet
-openquant demo --report tearsheet.md
+openquant demo --csv data/sample_etf_prices.csv --report tearsheet.md
 
 # Backtest a specific strategy on your own CSV (wide format: date,AAPL,MSFT,TLT,GLD,...)
-openquant backtest --csv my_prices.csv --strategy hrp --rebalance 20 --dd-stop 0.15
+openquant backtest --csv data/sample_etf_prices.csv --strategy hrp --rebalance 20 --dd-stop 0.15
 
 # Optimize portfolio weights & inspect % risk contributions
-openquant optimize --method risk_parity --max-weight 0.35
+openquant optimize --csv data/sample_etf_prices.csv --method risk_parity --max-weight 0.35
 
 # Run VaR / CVaR tail risk & crisis stress tests
-openquant risk
+openquant risk --csv data/sample_etf_prices.csv
 
 # Score English or Korean financial news sentiment
 openquant sentiment "반도체 기업 사상 최대 호실적 달성하며 주가 급등"
 
-# Launch the local interactive OpenQuant AI Lab web dashboard (http://127.0.0.1:8000)
+# Launch the local interactive OpenQuant AI Studio web dashboard (http://127.0.0.1:8000)
 openquant serve
 ```
 

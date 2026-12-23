@@ -98,6 +98,7 @@ from openquant.strategies import (
     regime_adaptive_strategy,
     risk_parity_strategy,
 )
+from openquant.yahoo import fetch_yahoo_prices
 
 __version__ = "0.1.0"
 
@@ -140,6 +141,7 @@ __all__ = [
     "ewma_covariance",
     "ewma_volatility",
     "expected_shortfall",
+    "fetch_yahoo_prices",
     "fixed_horizon_labels",
     "fractional_diff",
     "garch11_volatility",

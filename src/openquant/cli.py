@@ -37,6 +37,7 @@ from openquant.risk import (
     run_stress_tests,
 )
 from openquant.strategies import STRATEGY_REGISTRY
+from openquant.yahoo import fetch_yahoo_prices
 
 
 def _load_market(csv_path: str | None, days: int = 756, seed: int = 42) -> MarketData:
@@ -212,6 +213,13 @@ def cmd_sentiment(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fetch(args: argparse.Namespace) -> int:
+    market = fetch_yahoo_prices(args.tickers.split(","), range_period=args.period)
+    out = market.to_csv(args.out)
+    print(f"Saved {market.n_periods} rows x {market.n_assets} symbols ({', '.join(market.symbols)}) to {out}")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
@@ -282,6 +290,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sent = sub.add_parser("sentiment", help="Score financial news headline sentiment (EN/KO)")
     p_sent.add_argument("text", type=str, help="Headline or news text to analyze")
     p_sent.set_defaults(func=cmd_sentiment)
+
+    p_fetch = sub.add_parser("fetch", help="Download real daily prices from Yahoo Finance into CSV")
+    p_fetch.add_argument("tickers", type=str, help="Comma-separated tickers e.g. SPY,QQQ,TLT,GLD")
+    p_fetch.add_argument("--period", type=str, default="2y", help="Lookback period (6mo, 1y, 2y, 5y)")
+    p_fetch.add_argument("--out", type=str, default="prices.csv", help="Output CSV path")
+    p_fetch.set_defaults(func=cmd_fetch)
 
     p_srv = sub.add_parser("serve", help="Launch interactive OpenQuant AI Lab web dashboard")
     p_srv.add_argument("--host", type=str, default="127.0.0.1")

@@ -27,10 +27,14 @@ jobs:
           pip install -e ".[all]"
 
       - name: Lint with Ruff
-        run: ruff check src examples tests
+        run: ruff check src programs examples tests
 
       - name: Run unit tests
         run: pytest -v
 
-      - name: Smoke-test CLI
-        run: openquant demo --days 220
+      - name: Smoke-test CLI and programs
+        run: |
+          openquant demo --days 220
+          python programs/01_market_screener.py
+          python programs/02_rebalance_planner.py --method hrp
+          python programs/04_regime_drift_watchdog.py
