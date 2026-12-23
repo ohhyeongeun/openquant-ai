@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  python-tests:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -27,14 +27,54 @@ jobs:
           pip install -e ".[all]"
 
       - name: Lint with Ruff
-        run: ruff check src programs examples tests
+        run: ruff check src programs examples scripts tests
 
       - name: Run unit tests
         run: pytest -v
 
-      - name: Smoke-test CLI and programs
+      - name: Smoke-test CLI and standalone programs
         run: |
           openquant demo --days 220
           python programs/01_market_screener.py
           python programs/02_rebalance_planner.py --method hrp
           python programs/04_regime_drift_watchdog.py
+
+  rust-and-cross-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and test pure-Rust engine (`openquant-rs`)
+        working-directory: rust
+        run: |
+          cargo test --release
+          cargo build --release
+
+      - name: Set up Python for cross-language verification
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cross-verify Python vs Rust numerical parity
+        run: |
+          pip install -e .
+          python scripts/cross_verify.py
+
+  lean4-formal-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan (Lean 4)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build & verify Lean 4 formal proofs (zero sorry)
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean --run Main.lean

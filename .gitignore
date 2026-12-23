@@ -31,3 +31,8 @@ ocr_output/
 *.pdf
 *.jsonl
 *.env
+
+# Lean 4 & Rust build artifacts
+lean/.lake/
+rust/target/
+rust/Cargo.lock

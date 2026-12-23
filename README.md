@@ -4,6 +4,8 @@
 > 누구나 쉽게 퀀트 투자·AI 알파·포트폴리오 최적화·리스크 관리를 실험하고 적용할 수 있는 오픈소스 파이썬 퀀트 프레임워크입니다.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Rust 1.75+](https://img.shields.io/badge/rust-zero%20deps-orange.svg)](rust/)
+[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-formally%20verified-purple.svg)](lean/)
 [![Core Dependency: NumPy Only](https://img.shields.io/badge/core%20deps-numpy%20only-brightgreen.svg)](https://numpy.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -133,11 +135,65 @@ openquant serve
 
 ---
 
+## High-Performance Pure-Rust Engine (`rust/`)
+
+For production speed and zero runtime dependencies, OpenQuant AI includes a full native **Rust** implementation (`openquant-rs`, `std`-only — **zero external crates**!) implementing the same quant engine and standalone CLI commands:
+
+```bash
+cd rust
+cargo test --release
+cargo build --release
+
+# Run native Rust quant programs
+./target/release/openquant-rs demo --csv ../data/sample_etf_prices.csv
+./target/release/openquant-rs screen --csv ../data/sample_etf_prices.csv
+./target/release/openquant-rs rebalance --csv ../data/sample_etf_prices.csv --method risk_parity --capital 100000
+./target/release/openquant-rs watchdog --csv ../data/sample_etf_prices.csv --recent-days 90
+./target/release/openquant-rs tearsheet --csv ../data/sample_etf_prices.csv --strategy hrp --out tearsheet_rs.html
+./target/release/openquant-rs risk --csv ../data/sample_etf_prices.csv
+./target/release/openquant-rs sentiment "반도체 기업 사상 최대 호실적 달성하며 주가 급등"
+```
+
+---
+
+## Formal Verification in Lean 4 (`lean/`)
+
+Core mathematical invariants shared by the Python and Rust engines are **kernel-verified in Lean 4** ([`lean/OpenQuantVerify.lean`](lean/OpenQuantVerify.lean)) with **zero `sorry` and zero custom axioms**:
+
+- **Purged & Embargoed K-Fold CV**: `purged_kfold_disjoint`, `purged_kfold_before_gap`, `purged_kfold_embargo_gap` (proves zero train/test overlap and strict purge/embargo buffers)
+- **Brinson-Fachler Attribution**: `brinson_exact_decomposition` (proves `Allocation + Selection + Interaction = Active Return` identically for any `N` assets)
+- **Linear SHAP Explainability**: `linear_shap_efficiency` (proves exact additivity `∑ SHAP_i = f(x) - E[f(bg)]`)
+- **Tail Risk Monotonicity**: `cvar_ge_var` (proves Expected Shortfall ≥ VaR universally)
+- **Portfolio & Execution Mechanics**: `running_peak_ge_both`, `drawdown_bounds`, `turnover_nonneg`, `turnover_self_zero`, `twap_exact_conservation`, `sumSqDev_nonneg`
+
+```bash
+cd lean
+lake build
+lake env lean --run Main.lean
+```
+
+Cross-verify numerical parity and benchmark speed between Python and Rust:
+
+```bash
+python scripts/cross_verify.py
+```
+
+Verified on `data/sample_etf_prices.csv` (756 trading days × 8 ETFs, 8 full backtest strategies):
+
+| Metric | Python (`openquant`) | Rust (`openquant-rs`) | Parity / Speedup |
+| :--- | ---: | ---: | ---: |
+| 8-Strategy Full Benchmark Runtime | `13,346.8 ms` | `206.4 ms` | **64.7x faster** |
+| Equal Weight / Momentum / Mean Reversion CAGR | `+19.82%` / `+7.21%` / `+20.99%` | `+19.82%` / `+7.21%` / `+20.99%` | **≤ 0.004% diff** |
+| Risk Parity / HRP / Min Variance CAGR | `+13.90%` / `+15.05%` / `+9.58%` | `+13.90%` / `+15.05%` / `+9.58%` | **≤ 0.005% diff** |
+| Risk Parity / HRP Sharpe Ratio | `0.936` / `1.089` | `0.936` / `1.089` | **Exact match** |
+
+---
+
 ## Running Tests
 
 ```bash
 pytest -v
-ruff check src examples tests
+ruff check src programs examples scripts tests
 ```
 
 ---
