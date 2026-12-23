@@ -43,8 +43,8 @@ dependencies = [
 [project.optional-dependencies]
 cli = ["rich>=13.0"]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
-all = ["rich>=13.0", "fastapi>=0.110", "uvicorn>=0.29", "pytest>=8.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
+all = ["rich>=13.0", "fastapi>=0.110", "uvicorn>=0.29", "pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
 
 [project.scripts]
 openquant = "openquant.cli:main"
