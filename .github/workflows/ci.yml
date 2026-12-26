@@ -66,6 +66,22 @@ jobs:
           pip install -e .
           python scripts/cross_verify.py
 
+  gs-quant-crosscheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compare indicators with GS Quant (local functions only)
+        run: |
+          pip install --only-binary=:all: "gs-quant==2.5.1"
+          pip install -e ".[dev,crosscheck]"
+          pytest -v tests/test_gs_quant_crosscheck.py
+
   lean4-formal-verification:
     runs-on: ubuntu-latest
     steps:
