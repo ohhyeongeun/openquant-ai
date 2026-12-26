@@ -196,6 +196,17 @@ pytest -v
 ruff check src programs examples scripts tests
 ```
 
+### Cross-check against GS Quant (optional)
+
+`tests/test_gs_quant_crosscheck.py` compares returns, SMA, Bollinger Bands, MACD, RSI, volatility and drawdown with
+[GS Quant](https://github.com/goldmansachs/gs-quant). It needs no Goldman Sachs account and blocks network access.
+RSI is compared after the warm-up period because the two libraries seed the first average differently.
+
+```bash
+pip install -e ".[dev,crosscheck]"
+pytest -v tests/test_gs_quant_crosscheck.py
+```
+
 ---
 
 ## Disclaimer
